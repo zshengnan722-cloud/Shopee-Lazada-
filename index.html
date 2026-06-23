@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopee / Lazada 定价器</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --accent: #ff6b35;
+      --accent2: #e8b84b;
+      --text: #e8edf4;
+      --muted: #8b9cb3;
+      --green: #3dd68c;
+      --border: #2a3a52;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(ellipse at top, #1f2a3d 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 32px;
+    }
+    .container { max-width: 1380px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 16px; }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr 220px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .main-layout { grid-template-columns: 300px 1fr; }
+      .rates-panel { grid-column: 1 / -1; max-width: 320px; }
+    }
+    @media (max-width: 860px) {
+      .main-layout { grid-template-columns: 1fr; }
+      .rates-panel { max-width: none; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .results-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .results-panel h2 {
+      font-size: 0.88rem;
+      color: var(--accent2);
+      margin-bottom: 10px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .input-panel .inputs {
+      grid-template-columns: 1fr;
+    }
+
+    .rates-panel {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    .rates-panel h2 {
+      flex-shrink: 0;
+      margin-bottom: 4px;
+    }
+    .rates-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .rates-panel .rate-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+    }
+    .rate-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: rgba(0,0,0,0.25);
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+    .rate-item .rate-name {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .rate-item .rate-val {
+      font-weight: 700;
+      color: var(--accent2);
+      font-size: 0.9rem;
+    }
+    .rate-item .rate-val small {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .rates-meta {
+      margin-top: 8px;
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .rates-meta .live { color: var(--green); }
+    .refresh-rates-btn {
+      width: 100%;
+      margin-top: 8px;
+      flex-shrink: 0;
+      padding: 7px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .refresh-rates-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    .price-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 1.45rem; font-weight: 600; }
+    header h1 span { color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
+
+    .panel h2 {
+      font-size: 0.95rem;
+      color: var(--accent2);
+      margin-bottom: 14px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .field input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .mode-select {
+      margin-bottom: 14px;
+    }
+    .mode-select .mode-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .mode-options {
+      display: flex;
+      gap: 8px;
+    }
+    .mode-option {
+      flex: 1;
+      position: relative;
+    }
+    .mode-option input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .mode-option span {
+      display: block;
+      text-align: center;
+      padding: 8px 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .mode-option input:checked + span {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(255, 107, 53, 0.1);
+      font-weight: 600;
+    }
+    .field.locked label::after {
+      content: "（已锁定）";
+      color: var(--accent);
+      font-size: 0.72rem;
+      margin-left: 4px;
+    }
+
+    .calc-btn {
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .calc-btn:hover { filter: brightness(1.1); }
+
+    .sku-section {
+      margin-bottom: 14px;
+    }
+    .sku-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+    .sku-toggle:hover { border-color: var(--accent2); background: rgba(0,0,0,0.35); }
+    .sku-toggle-title { font-weight: 600; color: var(--accent2); flex-shrink: 0; }
+    .sku-toggle-meta {
+      flex: 1;
+      font-size: 0.75rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sku-toggle-icon {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+    .sku-section.expanded .sku-toggle-icon { transform: rotate(180deg); }
+    .sku-panel-body {
+      display: none;
+      margin-top: 8px;
+    }
+    .sku-section.expanded .sku-panel-body { display: block; }
+    .sku-section-head {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 6px;
+    }
+    .sku-table-wrap {
+      overflow: auto;
+      max-height: 132px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.2);
+    }
+    .sku-add-btn {
+      padding: 4px 10px;
+      background: rgba(232, 184, 75, 0.15);
+      border: 1px solid rgba(232, 184, 75, 0.4);
+      border-radius: 6px;
+      color: var(--accent2);
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .sku-add-btn:hover { background: rgba(232, 184, 75, 0.25); }
+    .sku-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .sku-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #1a2332;
+    }
+    .sku-table th {
+      padding: 8px 6px;
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .sku-table td {
+      padding: 4px 4px;
+      border-bottom: 1px solid rgba(42, 58, 82, 0.5);
+      vertical-align: middle;
+    }
+    .sku-table tr:last-child td { border-bottom: none; }
+    .sku-table tr.selected { background: rgba(232, 184, 75, 0.1); }
+    .sku-table tr { cursor: pointer; }
+    .sku-table input[type="text"],
+    .sku-table input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 8px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .sku-table input:focus {
+      border-color: var(--accent2);
+      background: rgba(0,0,0,0.35);
+    }
+    .sku-table .col-select { width: 28px; text-align: center; }
+    .sku-table .col-del { width: 28px; text-align: center; }
+    .sku-del-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 6px;
+    }
+    .sku-del-btn:hover { color: #ff6b6b; }
+    .sku-selected-hint {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .sku-selected-hint.active { color: var(--accent2); }
+
+    .price-list-header .sku-tag {
+      grid-column: 1 / -1;
+      font-size: 0.75rem;
+      color: var(--accent2);
+      margin-bottom: 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .price-row-wrap {
+      border-bottom: 1px solid rgba(42, 58, 82, 0.5);
+    }
+    .price-row-wrap:last-child { border-bottom: none; }
+    .price-row-wrap.expanded { background: rgba(255,255,255,0.02); border-radius: 6px; }
+
+    .price-list-header,
+    .price-row-item {
+      display: grid;
+      grid-template-columns: 1fr auto 140px;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+    }
+
+    .price-list-header {
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 2px;
+      font-size: 0.75rem;
+    }
+
+    .price-row-item {
+      min-height: 38px;
+      border-bottom: none;
+    }
+    .price-row-item:hover { background: rgba(255,255,255,0.03); border-radius: 6px; }
+
+    .col-country {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .col-country .flag { font-size: 1rem; flex-shrink: 0; }
+    .col-country .name { font-weight: 600; font-size: 0.88rem; white-space: nowrap; }
+    .platform-tag {
+      font-size: 0.68rem;
+      color: var(--muted);
+      background: rgba(0,0,0,0.3);
+      padding: 1px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .col-price {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .price-main {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--green);
+      white-space: nowrap;
+    }
+    .price-main small {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-left: 2px;
+    }
+    .display-price {
+      font-size: 0.68rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      padding: 3px 10px;
+      background: rgba(255, 107, 53, 0.12);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      color: var(--accent);
+      font-size: 0.72rem;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { background: var(--accent); color: #fff; }
+    .copy-btn.copied { background: var(--green); border-color: var(--green); color: var(--bg); }
+
+    .detail-btn {
+      padding: 3px 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .detail-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+    .price-row-wrap.expanded .detail-btn {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    .row-details {
+      display: none;
+      padding: 2px 12px 10px 36px;
+    }
+    .price-row-wrap.expanded .row-details { display: block; }
+
+    .breakdown {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.65;
+      background: rgba(0,0,0,0.2);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    .breakdown .pos { color: var(--green); }
+    .breakdown .neg { color: #f87171; }
+    .breakdown .extra {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+    }
+
+    .col-meta strong { color: var(--text); font-weight: 600; }
+
+    .price-row-item.is-error {
+      grid-template-columns: 1fr;
+      color: #f87171;
+      font-size: 0.8rem;
+    }
+
+    .col-meta {
+      text-align: right;
+      color: var(--muted);
+      font-size: 0.74rem;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 700px) {
+      .price-list-header { display: none; }
+      .price-row-item {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+      }
+      .col-meta {
+        grid-column: 1 / -1;
+        text-align: left;
+        padding-left: 26px;
+      }
+    }
+
+    .error-msg {
+      color: #f87171;
+      text-align: center;
+      padding: 20px;
+      font-size: 0.9rem;
+    }
+
+    .section-divider {
+      margin: 28px 0 14px;
+      font-size: 1.1rem;
+      color: var(--accent2);
+      font-weight: 600;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-compose-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .title-compose-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .title-compose-layout { grid-template-columns: 1fr; }
+    }
+
+    .title-compose-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .title-compose-col label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+    .title-compose-col textarea,
+    .title-compose-col #prompt-preview {
+      height: 220px;
+      min-height: 220px;
+      max-height: 220px;
+      box-sizing: border-box;
+    }
+    .title-compose-col textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      resize: none;
+      line-height: 1.5;
+      overflow-y: auto;
+    }
+    .title-compose-col textarea::placeholder {
+      color: var(--muted);
+      opacity: 1;
+    }
+    .title-compose-col textarea:focus { border-color: var(--accent); }
+    .title-compose-col textarea[readonly] { cursor: default; }
+
+    .title-compose-actions {
+      margin-top: 14px;
+      text-align: center;
+    }
+    .title-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      padding: 12px 20px;
+      background: linear-gradient(135deg, #e8b84b 0%, #c99a2e 100%);
+      border: none;
+      border-radius: 8px;
+      color: #1a1a1a;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      box-sizing: border-box;
+      transition: background 0.2s, color 0.2s, filter 0.2s;
+    }
+    .title-action-btn:hover { filter: brightness(1.08); }
+    .title-action-btn.copied {
+      background: var(--green);
+      color: var(--bg);
+      filter: none;
+    }
+    .title-action-btn.copied:hover { filter: none; }
+
+    .title-results { display: flex; flex-direction: column; gap: 10px; }
+
+    .title-card {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .title-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .title-card-head .meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .title-card-head .meta strong { color: var(--text); }
+    .title-text {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .title-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .title-paste-area {
+      width: 100%;
+      min-height: 120px;
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+      line-height: 1.5;
+    }
+    .title-paste-area:focus { border-color: var(--accent2); }
+
+    .copy-ok, .confirm-ok {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: rgba(61, 214, 140, 0.12);
+      border: 1px solid rgba(61, 214, 140, 0.35);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--green);
+      display: none;
+    }
+    .copy-ok.show, .confirm-ok.show { display: block; }
+    .confirm-ok { margin-top: 10px; }
+
+    .title-parse-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .title-parse-layout { grid-template-columns: 1fr; }
+    }
+
+    .title-paste-panel,
+    .title-extract-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .title-paste-panel h2,
+    .title-extract-panel h2 {
+      flex-shrink: 0;
+    }
+    .title-paste-panel .field {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .title-paste-panel .title-paste-area {
+      flex: 1;
+      min-height: 180px;
+      width: 100%;
+      box-sizing: border-box;
+      resize: none;
+    }
+    .title-paste-panel .paste-hint {
+      flex-shrink: 0;
+    }
+    .title-extract-panel .title-extract-list {
+      flex: 1;
+      min-height: 180px;
+    }
+    .paste-hint {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .paste-hint code {
+      color: var(--accent2);
+      font-size: 0.72rem;
+    }
+    .title-extract-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .title-extract-empty {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 40px 16px;
+    }
+
+    .title-loading {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .title-loading .spin {
+      display: inline-block;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    .ops-form-panel { margin-top: 0; }
+    .ops-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px 16px;
+    }
+    .ops-form-grid .field-full { grid-column: 1 / -1; }
+    .ops-form-grid input,
+    .ops-form-grid select,
+    .ops-form-grid textarea {
+      width: 100%;
+      padding: 8px 10px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .ops-form-grid textarea {
+      min-height: 72px;
+      resize: vertical;
+      line-height: 1.5;
+      font-size: 0.85rem;
+    }
+    .ops-form-grid input:focus,
+    .ops-form-grid select:focus,
+    .ops-form-grid textarea:focus { border-color: var(--accent2); }
+    .ops-form-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .ops-form-section:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+    .ops-form-section h4 {
+      font-size: 0.82rem;
+      color: var(--accent2);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .ops-form-section .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .ops-radio-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+    .ops-radio-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .ops-output-area {
+      margin-top: 14px;
+    }
+    .ops-output-area textarea {
+      width: 100%;
+      height: 200px;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-family: inherit;
+      outline: none;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .ops-form-actions {
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .bridge-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .bridge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #666;
+      flex-shrink: 0;
+    }
+    .bridge-dot.ok { background: var(--green); }
+    .bridge-dot.warn { background: var(--accent2); }
+    .bridge-dot.err { background: #f87171; }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .secondary-btn:hover:not(:disabled) {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+    .secondary-btn:disabled,
+    .title-action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .title-action-btn.loading {
+      filter: brightness(0.85);
+      cursor: wait;
+    }
+    .agent-result-box {
+      margin-top: 14px;
+    }
+    .agent-result-box textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+      resize: vertical;
+      line-height: 1.55;
+    }
+    .agent-error {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: #f87171;
+      display: none;
+    }
+    .agent-error.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Shopee / <span>Lazada</span> 跨境工具箱</h1>
+      <p class="subtitle">定价计算 · 实时汇率 · AI 多国标题 · 运营诊断</p>
+      <div class="bridge-bar" id="bridge-bar">
+        <span class="bridge-dot" id="bridge-dot"></span>
+        <span id="bridge-status">检测桥接服务…</span>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <div class="panel input-panel">
+        <h2>产品参数</h2>
+        <div class="sku-section" id="sku-section">
+          <button class="sku-toggle" id="sku-toggle" type="button">
+            <span class="sku-toggle-title">产品列表</span>
+            <span class="sku-toggle-meta" id="sku-toggle-meta">—</span>
+            <span class="sku-toggle-icon">▼</span>
+          </button>
+          <div class="sku-panel-body">
+            <div class="sku-section-head">
+              <button class="sku-add-btn" id="sku-add-btn" type="button">+ 添加 SKU</button>
+            </div>
+            <div class="sku-table-wrap">
+              <table class="sku-table">
+                <thead>
+                  <tr>
+                    <th class="col-select"></th>
+                    <th>SKU</th>
+                    <th>产品名</th>
+                    <th>成本 ¥</th>
+                    <th>重量 g</th>
+                    <th class="col-del"></th>
+                  </tr>
+                </thead>
+                <tbody id="sku-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="sku-selected-hint" id="sku-selected-hint">请先选择 SKU，再点击计算</p>
+        </div>
+        <div class="inputs">
+          <div class="mode-select">
+            <div class="mode-label">计算方式（二选一）</div>
+            <div class="mode-options">
+              <label class="mode-option">
+                <input type="radio" name="calc-mode" value="margin" checked />
+                <span>目标毛利率</span>
+              </label>
+              <label class="mode-option">
+                <input type="radio" name="calc-mode" value="profit" />
+                <span>目标毛利</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field" id="field-margin">
+            <label>目标毛利率（%）</label>
+            <input id="margin" type="number" min="0" max="99" step="any" value="20" />
+          </div>
+          <div class="field" id="field-profit" style="display:none">
+            <label>目标毛利（人民币 ¥）</label>
+            <input id="profit" type="number" min="0" step="any" value="20" disabled />
+          </div>
+        </div>
+        <button class="calc-btn" id="calc-btn" type="button">计算各国售价</button>
+      </div>
+
+      <div class="results-panel">
+        <h2>各国售价</h2>
+        <div class="price-list" id="results"></div>
+      </div>
+
+      <div class="panel rates-panel">
+        <h2>实时汇率</h2>
+        <div class="rates-hint">1 元人民币 =</div>
+        <div class="rate-list" id="rate-list"></div>
+        <div class="rates-meta">
+          <div>来源：<span id="rate-source">加载中…</span></div>
+          <div>更新：<span id="rate-updated">—</span></div>
+        </div>
+        <button class="refresh-rates-btn" id="refresh-rates" type="button">立即刷新汇率</button>
+      </div>
+    </div>
+
+    <h3 class="section-divider">产品标题撰写 · AI 多国语言</h3>
+    <div class="panel title-compose-panel">
+      <div class="title-compose-layout">
+        <div class="title-compose-col">
+          <label for="title-product-info">产品信息（型号、功能、特点、关键词等）</label>
+          <textarea id="title-product-info" placeholder="例：&#10;型号：Coospo CS600&#10;功能：自行车码表，GPS定位，蓝牙连接&#10;特点：2.4寸大屏、IPX7防水、续航20小时&#10;关键词：骑行、运动、户外"></textarea>
+        </div>
+        <div class="title-compose-col">
+          <label>提示词预览</label>
+          <textarea id="prompt-preview" readonly placeholder="填写产品信息后，点击按钮生成并复制提示词"></textarea>
+        </div>
+      </div>
+      <div class="title-compose-actions action-row">
+        <button class="title-action-btn" id="title-run-btn" type="button">✨ 一键生成标题</button>
+        <button class="secondary-btn" id="title-cursor-btn" type="button">在 Cursor 中打开</button>
+        <button class="secondary-btn" id="title-action-btn" type="button">复制提示词</button>
+      </div>
+      <div class="agent-error" id="title-agent-error"></div>
+    </div>
+
+    <h3 class="section-divider">标题提取 · 粘贴 Cursor 回复</h3>
+    <div class="title-parse-layout">
+      <div class="panel title-paste-panel">
+        <h2>粘贴 AI 回复</h2>
+        <div class="field">
+          <label>将 Cursor 生成的各国标题粘贴到此处</label>
+          <textarea class="title-paste-area" id="title-paste-back" placeholder="例：&#10;菲律宾：Coospo CS600 GPS Bike Computer...&#10;马来西亚：Coospo CS600 GPS Bicycle Computer...&#10;泰国：Coospo CS600 ไมล์จักรยาน...&#10;新加坡：...&#10;巴西：..."></textarea>
+        </div>
+        <p class="paste-hint">支持格式：<code>菲律宾：标题内容</code>（每行一国）</p>
+      </div>
+
+      <div class="panel title-extract-panel">
+        <h2>各国标题</h2>
+        <div class="title-extract-list" id="title-extract-list">
+          <p class="title-extract-empty">粘贴左侧内容后，自动提取各国标题</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-divider">运营诊断 · 输入数据生成分析提示词</h3>
+    <div class="panel ops-form-panel">
+      <div class="ops-form-section">
+        <h4>① 链接层（必填）</h4>
+        <div class="ops-form-grid">
+          <div class="field">
+            <label>平台</label>
+            <select id="ops-platform">
+              <option value="Shopee">Shopee</option>
+              <option value="Lazada">Lazada</option>
+              <option value="TikTok">TikTok Shop</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>国家</label>
+            <select id="ops-country">
+              <option value="菲律宾 PH">菲律宾 PH</option>
+              <option value="马来西亚 MY">马来西亚 MY</option>
+              <option value="泰国 TH">泰国 TH</option>
+              <option value="新加坡 SG">新加坡 SG</option>
+              <option value="巴西 BR">巴西 BR</option>
+            </select>
+          </div>
+          <div class="field field-full">
+            <label>商品链接</label>
+            <input id="ops-link" type="url" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label>浏览器已登录该平台</label>
+            <div class="ops-radio-row">
+              <label><input type="radio" name="ops-logged-in" value="是" checked /> 是</label>
+              <label><input type="radio" name="ops-logged-in" value="否" /> 否</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>是否主推 SKU</label>
+            <div class="ops-radio-row">
+              <label><input type="radio" name="ops-flagship" value="是" checked /> 是</label>
+              <label><input type="radio" name="ops-flagship" value="否" /> 否</label>
+            </div>
+          </div>
+          <div class="field field-full">
+            <label>竞品链接（选填）</label>
+            <p class="hint">每行一条，格式：<code>品牌名 | 链接</code>，或仅粘贴链接</p>
+            <textarea id="ops-competitors" placeholder="例：&#10;Garmin | https://shopee.ph/...&#10;Magene | https://shopee.ph/...&#10;https://shopee.ph/..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="ops-form-section">
+        <h4>② 后台层（必填 · 近 30 天）</h4>
+        <p class="hint">从卖家中心 / 广告后台导出</p>
+        <div class="ops-form-grid">
+          <div class="field">
+            <label>出单量</label>
+            <input id="ops-orders" type="number" min="0" placeholder="例：120" />
+          </div>
+          <div class="field">
+            <label>销售额（USD）</label>
+            <input id="ops-sales" type="number" min="0" step="0.01" placeholder="例：6600" />
+          </div>
+          <div class="field">
+            <label>广告花费（USD）</label>
+            <input id="ops-ad-spend" type="number" min="0" step="0.01" placeholder="例：330" />
+          </div>
+          <div class="field">
+            <label>ROAS</label>
+            <input id="ops-roas" type="number" min="0" step="0.1" placeholder="例：9" />
+          </div>
+          <div class="field">
+            <label>扣佣运后毛利（%）</label>
+            <input id="ops-margin" type="number" min="0" max="100" step="0.1" placeholder="例：25" />
+          </div>
+          <div class="field">
+            <label>浏览量（选填）</label>
+            <input id="ops-views" type="number" min="0" placeholder="—" />
+          </div>
+          <div class="field">
+            <label>点击率 CTR %（选填）</label>
+            <input id="ops-ctr" type="number" min="0" step="0.01" placeholder="—" />
+          </div>
+          <div class="field">
+            <label>转化率 %（选填）</label>
+            <input id="ops-cvr" type="number" min="0" step="0.01" placeholder="—" />
+          </div>
+          <div class="field">
+            <label>退货率 %（选填）</label>
+            <input id="ops-return" type="number" min="0" step="0.01" placeholder="—" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ops-form-section">
+        <h4>③ 店铺层（选填 · 整店诊断时用）</h4>
+        <div class="ops-form-grid">
+          <div class="field">
+            <label>日总单量</label>
+            <input id="ops-daily-orders" type="number" min="0" placeholder="例：25" />
+          </div>
+          <div class="field">
+            <label>平均客单价（USD）</label>
+            <input id="ops-aov" type="number" min="0" step="0.01" placeholder="例：55" />
+          </div>
+          <div class="field">
+            <label>广告预算占销售额 %</label>
+            <input id="ops-ad-ratio" type="number" min="0" step="0.1" placeholder="例：5" />
+          </div>
+          <div class="field">
+            <label>SKU 数量</label>
+            <input id="ops-sku-count" type="number" min="0" placeholder="例：44" />
+          </div>
+          <div class="field">
+            <label>当前目标</label>
+            <select id="ops-goal">
+              <option value="">— 选填 —</option>
+              <option value="放量">放量</option>
+              <option value="提利润">提利润</option>
+              <option value="做 TikTok">做 TikTok</option>
+              <option value="优化 Listing">优化 Listing</option>
+              <option value="清理滞销 SKU">清理滞销 SKU</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="ops-output-area">
+        <label>诊断提示词预览（复制到 Cursor 分析）</label>
+        <textarea id="ops-prompt-preview" readonly placeholder="填写必填项后，点击下方按钮生成提示词"></textarea>
+      </div>
+      <div class="ops-form-actions action-row">
+        <button class="title-action-btn" id="ops-run-btn" type="button">✨ 一键诊断</button>
+        <button class="secondary-btn" id="ops-cursor-btn" type="button">在 Cursor 中打开</button>
+        <button class="secondary-btn" id="ops-generate-btn" type="button">复制提示词</button>
+      </div>
+      <div class="agent-result-box" id="ops-result-box" style="display:none">
+        <label>诊断结果</label>
+        <textarea id="ops-result-text" readonly></textarea>
+      </div>
+      <div class="agent-error" id="ops-agent-error"></div>
+    </div>
+  </div>
+
+  <script>
+    const RATE_DEFAULTS = { PHP: 8.8, MYR: 0.58, THB: 4.7, SGD: 0.187, BRL: 0.73 };
+    const RATE_CACHE_KEY = "pricing_rates_cache";
+    const RATE_CACHE_TTL = 24 * 60 * 60 * 1000;
+    const SKU_LIST_KEY = "pricing_sku_list";
+    const SKU_SELECTED_KEY = "pricing_selected_sku";
+    const SKU_EXPANDED_KEY = "pricing_sku_expanded";
+
+    const DEFAULT_SKUS = [
+      { id: "sku-tr70", sku: "TR70", productName: "雷达尾灯", cost: 73, weight: 200 },
+      { id: "sku-hr", sku: "HR-01", productName: "心率带", cost: 45, weight: 120 },
+      { id: "sku-cs600", sku: "CS600", productName: "GPS 码表", cost: 120, weight: 180 },
+      { id: "sku-pump", sku: "PUMP-A1", productName: "电动气泵", cost: 85, weight: 350 },
+    ];
+
+    let skuList = [];
+    let selectedSkuId = null;
+    let skuPanelExpanded = false;
+
+    const FEE_PARAMS = {
+      ph_rebate: 40,
+      th_voucher: 20,
+      th_rebate: 23,
+      sg_rebate: 1.83,
+    };
+
+    const RATE_DISPLAY = [
+      { flag: "🇵🇭", name: "菲律宾", code: "PHP" },
+      { flag: "🇲🇾", name: "马来", code: "MYR" },
+      { flag: "🇹🇭", name: "泰国", code: "THB" },
+      { flag: "🇸🇬", name: "新加坡", code: "SGD" },
+      { flag: "🇧🇷", name: "巴西", code: "BRL" },
+    ];
+
+    let currentRates = { ...RATE_DEFAULTS };
+    let rateMeta = { source: "默认", updated: "" };
+
+    function formatRateVal(code, val) {
+      if (code === "PHP" || code === "THB") return val.toFixed(2);
+      if (val < 1) return val.toFixed(4);
+      return val.toFixed(3);
+    }
+
+    function formatRateDate(iso) {
+      if (!iso) return "—";
+      return new Date(iso).toLocaleString("zh-CN", {
+        month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+      });
+    }
+
+    function renderRateCard() {
+      document.getElementById("rate-list").innerHTML = RATE_DISPLAY.map((r) => {
+        const val = currentRates[r.code] ?? RATE_DEFAULTS[r.code];
+        return `<div class="rate-item">
+          <span class="rate-name">${r.flag} ${r.name}</span>
+          <span class="rate-val">${formatRateVal(r.code, val)} <small>${r.code}</small></span>
+        </div>`;
+      }).join("");
+      document.getElementById("rate-source").textContent = rateMeta.source;
+      document.getElementById("rate-updated").textContent = formatRateDate(rateMeta.updated);
+    }
+
+    function readRateCache() {
+      try {
+        const raw = localStorage.getItem(RATE_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (Date.now() - parsed.savedAt > RATE_CACHE_TTL) return null;
+        return parsed;
+      } catch { return null; }
+    }
+
+    function writeRateCache(data) {
+      localStorage.setItem(RATE_CACHE_KEY, JSON.stringify({ ...data, savedAt: Date.now() }));
+    }
+
+    async function fetchLocalRates(path) {
+      const res = await fetch(path + "?" + Date.now());
+      if (!res.ok) throw new Error("fail");
+      const data = await res.json();
+      if (!data.rates) throw new Error("invalid");
+      return data;
+    }
+
+    async function fetchRemoteRates() {
+      const res = await fetch("https://api.exchangerate-api.com/v4/latest/CNY");
+      if (!res.ok) throw new Error("api");
+      const json = await res.json();
+      const rates = {};
+      RATE_DISPLAY.forEach((r) => { if (json.rates?.[r.code]) rates[r.code] = json.rates[r.code]; });
+      if (Object.keys(rates).length < RATE_DISPLAY.length) throw new Error("incomplete");
+      return {
+        rates,
+        source: "ExchangeRate-API（实时）",
+        updated: json.time_last_updated
+          ? new Date(json.time_last_updated * 1000).toISOString()
+          : new Date().toISOString(),
+      };
+    }
+
+    async function loadExchangeRates(forceRemote) {
+      const sources = forceRemote
+        ? [fetchRemoteRates]
+        : [
+            () => fetchLocalRates("./rates.json"),
+            () => fetchLocalRates("../人民币汇率/rates.json"),
+            () => Promise.resolve(readRateCache()),
+            fetchRemoteRates,
+          ];
+
+      for (const load of sources) {
+        try {
+          const data = await load();
+          if (!data?.rates) continue;
+          currentRates = { ...RATE_DEFAULTS, ...data.rates };
+          rateMeta = { source: data.source || "本地缓存", updated: data.updated || "" };
+          writeRateCache({ rates: currentRates, source: rateMeta.source, updated: rateMeta.updated });
+          renderRateCard();
+          render();
+          return;
+        } catch { /* next */ }
+      }
+      currentRates = { ...RATE_DEFAULTS };
+      rateMeta = { source: "默认值（离线）", updated: "" };
+      renderRateCard();
+      render();
+    }
+
+    function getRate(code) {
+      const v = currentRates[code];
+      return Number.isFinite(v) && v > 0 ? v : RATE_DEFAULTS[code];
+    }
+
+    function getNum(id, fallback = 0) {
+      const v = parseFloat(document.getElementById(id)?.value);
+      return Number.isFinite(v) ? v : fallback;
+    }
+
+    function tieredShipping(weightKg, tiers) {
+      return tiers.map((t) => {
+        if (weightKg < t.threshold) return t.base;
+        return (weightKg - t.threshold) / t.unitKg * t.perUnit + t.base;
+      });
+    }
+
+    function avg(arr) {
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function weightedAvg(items) {
+      const totalW = items.reduce((s, i) => s + i.weight, 0);
+      return items.reduce((s, i) => s + i.value * i.weight, 0) / totalW;
+    }
+
+    // ---- 菲律宾 Shopee ----
+    function phShipping(weightKg) {
+      const zones = [
+        { threshold: 0.05, base: 63 },
+        { threshold: 0.05, base: 83 },
+        { threshold: 0.05, base: 83 },
+        { threshold: 0.05, base: 83 },
+      ];
+      const unit = { unitKg: 0.01, perUnit: 4.5 };
+      const costs = zones.map((z) => {
+        if (weightKg < z.threshold) return z.base;
+        return (weightKg - z.threshold) / unit.unitKg * unit.perUnit + z.base;
+      });
+      return avg(costs);
+    }
+
+    function calcPhilippines(shelf, cost, weightKg, rate, rebate) {
+      const ship = phShipping(weightKg);
+      const commission = shelf * 0.12;
+      const platformShip = Math.min(shelf * 0.056, 100);
+      const facility = 5;
+      const ccb = shelf * 0.0336;
+      const mdv = shelf * 0.04;
+      const transFee = shelf * 0.0224;
+      const fees = commission + platformShip + facility + ccb + mdv + transFee;
+      const shippingNet = -ship + rebate;
+      const income = shelf + shippingNet - fees;
+      const profitCny = income / rate - cost;
+      const margin = (profitCny * rate) / shelf;
+      return {
+        income, profitCny, margin,
+        lines: [
+          ["商品总额（后台售价）", shelf, "pos"],
+          ["卖家承担预估运费", -ship, "neg"],
+          ["Shopee 运费补贴", rebate, "pos"],
+          ["佣金 12%", -commission, "neg"],
+          ["平台运费", -platformShip, "neg"],
+          ["平台基础设施费", -facility, "neg"],
+          ["CCB 3.36%", -ccb, "neg"],
+          ["MDV 4%", -mdv, "neg"],
+          ["交易手续费 2.24%", -transFee, "neg"],
+          ["= 预估到手", income, "pos"],
+        ],
+        extra: `四区 STANDARD 平均运费 ${ship.toFixed(2)} PHP`,
+      };
+    }
+
+    // ---- 泰国 Shopee ----
+    function thShipping(weightKg) {
+      const calc = (tiers, oBase) =>
+        tiers.map((t) => {
+          if (weightKg < t.threshold) return t.base;
+          return (weightKg - t.threshold) / t.unitKg * oBase + t.base;
+        });
+
+      const expressTiers = [
+        { threshold: 0.01, base: 24, unitKg: 0.01 },
+        { threshold: 0.01, base: 37, unitKg: 0.01 },
+        { threshold: 0.01, base: 80, unitKg: 0.01 },
+      ];
+      const premiumTiers = [
+        { threshold: 0.01, base: 41, unitKg: 0.01 },
+        { threshold: 0.01, base: 46, unitKg: 0.01 },
+        { threshold: 0.01, base: 96, unitKg: 0.01 },
+      ];
+      const express = weightedAvg([
+        { value: calc(expressTiers, 1)[0], weight: 0.7 },
+        { value: calc(expressTiers, 1)[1], weight: 0.2 },
+        { value: calc(expressTiers, 1)[2], weight: 0.1 },
+      ]);
+      const premium = weightedAvg([
+        { value: calc(premiumTiers, 1)[0], weight: 0.7 },
+        { value: calc(premiumTiers, 1)[1], weight: 0.2 },
+        { value: calc(premiumTiers, 1)[2], weight: 0.1 },
+      ]);
+      return (express + premium) / 2;
+    }
+
+    function calcThailand(shelf, cost, weightKg, rate, voucher, rebate) {
+      const vat = 0.07, importTax = 0.075;
+      const display = shelf * (1 + vat + importTax);
+      const sellerShip = thShipping(weightKg);
+      const buyerShip = 0;
+      const shipNet = -sellerShip + rebate;
+      const commission = shelf * 0.1819;
+      const facility = 1.07;
+      const transBase = display + buyerShip - voucher;
+      const transFee = transBase * 0.0321;
+      const vatFee = shelf * vat;
+      const importFee = shelf * importTax;
+      const payFee = display * 0.05;
+      const fees = commission + facility + transFee + vatFee + importFee + payFee;
+      const income = display + shipNet - fees;
+      const profitCny = income / rate - cost;
+      const margin = (profitCny * rate) / shelf;
+      return {
+        income, profitCny, margin, display,
+        lines: [
+          ["后台售价", shelf, "pos"],
+          ["前台商品总额 (含 VAT+进口税)", display, "pos"],
+          ["卖家承担预估运费", -sellerShip, "neg"],
+          ["Shopee 运费补贴", rebate, "pos"],
+          ["佣金 18.19%", -commission, "neg"],
+          ["平台基础设施费", -facility, "neg"],
+          [`交易手续费 3.21% (基数含券-${voucher})`, -transFee, "neg"],
+          ["VAT 7%", -vatFee, "neg"],
+          ["进口税 7.5%", -importFee, "neg"],
+          ["支付手续费 5%", -payFee, "neg"],
+          ["= 预估到手", income, "pos"],
+        ],
+        extra: `双渠道加权平均运费 ${sellerShip.toFixed(2)} THB`,
+      };
+    }
+
+    // ---- 马来 Shopee ----
+    function myShipping(weightKg) {
+      if (weightKg < 0.01) return 5.05;
+      return (weightKg - 0.01) / 0.01 * 0.15 + 5.05;
+    }
+
+    function calcMalaysia(shelf, cost, weightKg, rate) {
+      const sst = 0.1;
+      const display = shelf * (1 + sst);
+      const buyerShip = 4.9;
+      const sellerShip = myShipping(weightKg);
+      const shipNet = buyerShip - sellerShip;
+      const commission = shelf * 0.1836;
+      const fixedFee = 0.54;
+      const transFee = (display + buyerShip) * 0.0378;
+      const lvTax = shelf * sst;
+      const payFee = display * 0.054;
+      const fees = commission + fixedFee + transFee + lvTax + payFee;
+      const income = display - fees + shipNet;
+      const profitCny = income / rate - cost;
+      const margin = (profitCny * rate) / shelf;
+      return {
+        income, profitCny, margin, display,
+        lines: [
+          ["后台售价", shelf, "pos"],
+          ["前台商品总额 (含 SST)", display, "pos"],
+          ["买家支付运费", buyerShip, "pos"],
+          ["卖家承担运费", -sellerShip, "neg"],
+          ["佣金 18.36%", -commission, "neg"],
+          ["固定手续费", -fixedFee, "neg"],
+          ["交易手续费 3.78%", -transFee, "neg"],
+          ["低价值商品销售税 10%", -lvTax, "neg"],
+          ["支付手续费 5.4%", -payFee, "neg"],
+          ["= 预估到手", income, "pos"],
+        ],
+        extra: `卖家运费 ${sellerShip.toFixed(2)} MYR`,
+      };
+    }
+
+    // ---- 新加坡 Shopee ----
+    function sgShipping(weightKg) {
+      if (weightKg < 0.04) return 2.73;
+      return (weightKg - 0.04) / 0.01 * 0.15 + 2.73;
+    }
+
+    function calcSingapore(shelf, cost, weightKg, rate, rebate) {
+      const gst = 0.09;
+      const display = shelf * (1 + gst);
+      const sellerShip = sgShipping(weightKg);
+      const shipNet = -sellerShip + rebate;
+      const commission = shelf * 0.16;
+      const transFee = display * 0.03;
+      const gstFee = shelf * gst;
+      const payFee = shelf * 0.054;
+      const fees = commission + transFee + gstFee + payFee;
+      const income = display - fees + shipNet;
+      const profitCny = income / rate - cost;
+      const margin = (profitCny * rate) / shelf;
+      return {
+        income, profitCny, margin, display,
+        lines: [
+          ["后台售价", shelf, "pos"],
+          ["前台商品总额 (含 GST)", display, "pos"],
+          ["卖家承担运费", -sellerShip, "neg"],
+          ["Shopee 运费补贴", rebate, "pos"],
+          ["佣金 16%", -commission, "neg"],
+          ["交易手续费 3%", -transFee, "neg"],
+          ["商品和服务税 9%", -gstFee, "neg"],
+          ["支付手续费 5.4%", -payFee, "neg"],
+          ["= 预估到手", income, "pos"],
+        ],
+        extra: `卖家运费 ${sellerShip.toFixed(2)} SGD`,
+      };
+    }
+
+    // ---- 巴西 Lazada ----
+    function brShipping(weightKg) {
+      return (weightKg - 0.03) / 0.01 * 0.9 + 12;
+    }
+
+    function calcBrazil(shelf, cost, weightKg, rate) {
+      const sellerShip = brShipping(weightKg);
+      const commission = shelf * 0.16;
+      const transFee = shelf * 0.02;
+      const fees = commission + transFee;
+      const income = shelf - sellerShip - fees;
+      const profitCny = income / rate - cost;
+      const margin = profitCny / (shelf * rate);
+      return {
+        income, profitCny, margin,
+        lines: [
+          ["商品总额（上架价）", shelf, "pos"],
+          ["卖家运费", -sellerShip, "neg"],
+          ["佣金 16%", -commission, "neg"],
+          ["交易手续费 2%", -transFee, "neg"],
+          ["= 预估到手", income, "pos"],
+        ],
+        extra: `卖家运费 ${sellerShip.toFixed(2)} BRL`,
+      };
+    }
+
+    function solveShelfPrice(calcFn, targetMargin, cost, extraArgs, minPrice, maxPrice) {
+      let lo = minPrice, hi = maxPrice, best = null;
+      for (let i = 0; i < 80; i++) {
+        const mid = (lo + hi) / 2;
+        const r = calcFn(mid, cost, ...extraArgs);
+        if (r.margin < targetMargin) lo = mid;
+        else { best = mid; hi = mid; }
+      }
+      return best;
+    }
+
+    function solveShelfPriceByProfit(calcFn, targetProfit, cost, extraArgs, minPrice, maxPrice) {
+      let lo = minPrice, hi = maxPrice, best = null;
+      for (let i = 0; i < 80; i++) {
+        const mid = (lo + hi) / 2;
+        const r = calcFn(mid, cost, ...extraArgs);
+        if (r.profitCny < targetProfit) lo = mid;
+        else { best = mid; hi = mid; }
+      }
+      return best;
+    }
+
+    function getCalcMode() {
+      return document.querySelector('input[name="calc-mode"]:checked')?.value || "margin";
+    }
+
+    function updateCalcMode() {
+      const mode = getCalcMode();
+      const fieldMargin = document.getElementById("field-margin");
+      const fieldProfit = document.getElementById("field-profit");
+      const marginInput = document.getElementById("margin");
+      const profitInput = document.getElementById("profit");
+
+      if (mode === "margin") {
+        fieldMargin.style.display = "";
+        fieldMargin.classList.remove("locked");
+        fieldProfit.style.display = "none";
+        marginInput.disabled = false;
+        profitInput.disabled = true;
+      } else {
+        fieldMargin.style.display = "none";
+        fieldMargin.classList.add("locked");
+        fieldProfit.style.display = "";
+        fieldProfit.classList.remove("locked");
+        marginInput.disabled = true;
+        profitInput.disabled = false;
+      }
+      syncPanelHeights();
+    }
+
+    function roundPrice(value, currency) {
+      if (currency === "PHP" || currency === "THB") return Math.ceil(value);
+      return Math.ceil(value * 100) / 100;
+    }
+
+    const COUNTRIES = [
+      {
+        flag: "🇵🇭", name: "菲律宾", platform: "Shopee", currency: "PHP",
+        calc: (s, c, wKg, p) => calcPhilippines(s, c, wKg, p.rate, p.rebate),
+        buildArgs: (wKg, rate) => [wKg, { rate, rebate: FEE_PARAMS.ph_rebate }],
+      },
+      {
+        flag: "🇲🇾", name: "马来西亚", platform: "Shopee", currency: "MYR",
+        calc: (s, c, wKg, rate) => calcMalaysia(s, c, wKg, rate),
+        buildArgs: (wKg, rate) => [wKg, rate],
+      },
+      {
+        flag: "🇹🇭", name: "泰国", platform: "Shopee", currency: "THB",
+        calc: (s, c, wKg, p) => calcThailand(s, c, wKg, p.rate, p.voucher, p.rebate),
+        buildArgs: (wKg, rate) => [wKg, { rate, voucher: FEE_PARAMS.th_voucher, rebate: FEE_PARAMS.th_rebate }],
+      },
+      {
+        flag: "🇸🇬", name: "新加坡", platform: "Shopee", currency: "SGD",
+        calc: (s, c, wKg, p) => calcSingapore(s, c, wKg, p.rate, p.rebate),
+        buildArgs: (wKg, rate) => [wKg, { rate, rebate: FEE_PARAMS.sg_rebate }],
+      },
+      {
+        flag: "🇧🇷", name: "巴西", platform: "Lazada", currency: "BRL",
+        calc: (s, c, wKg, rate) => calcBrazil(s, c, wKg, rate),
+        buildArgs: (wKg, rate) => [wKg, rate],
+      },
+    ];
+
+    function skuDisplayLabel(sku) {
+      if (!sku) return "未选择";
+      const code = sku.sku ? sku.sku : "";
+      const name = sku.productName || sku.name || "未命名";
+      return code ? `${code} · ${name}` : name;
+    }
+
+    function normalizeSkuItem(s) {
+      if (s.productName !== undefined && s.sku !== undefined) return s;
+      const legacy = s.name || "";
+      const parts = legacy.split(/\s+/);
+      return {
+        ...s,
+        sku: s.sku || parts[0] || "",
+        productName: s.productName || legacy.replace(/^\S+\s*/, "") || legacy,
+      };
+    }
+
+    function getSelectedSku() {
+      if (!selectedSkuId) return null;
+      return skuList.find((s) => s.id === selectedSkuId) || null;
+    }
+
+    function saveSkuData() {
+      localStorage.setItem(SKU_LIST_KEY, JSON.stringify(skuList));
+      if (selectedSkuId) localStorage.setItem(SKU_SELECTED_KEY, selectedSkuId);
+      else localStorage.removeItem(SKU_SELECTED_KEY);
+    }
+
+    function loadSkuData() {
+      try {
+        const raw = localStorage.getItem(SKU_LIST_KEY);
+        skuList = raw ? JSON.parse(raw).map(normalizeSkuItem) : DEFAULT_SKUS.map((s) => ({ ...s }));
+      } catch {
+        skuList = DEFAULT_SKUS.map((s) => ({ ...s }));
+      }
+      selectedSkuId = localStorage.getItem(SKU_SELECTED_KEY);
+      if (selectedSkuId && !skuList.some((s) => s.id === selectedSkuId)) {
+        selectedSkuId = skuList[0]?.id || null;
+      }
+      if (!selectedSkuId && skuList.length) {
+        selectedSkuId = skuList[0].id;
+      }
+      skuPanelExpanded = localStorage.getItem(SKU_EXPANDED_KEY) === "1";
+    }
+
+    function setSkuPanelExpanded(open) {
+      skuPanelExpanded = open;
+      localStorage.setItem(SKU_EXPANDED_KEY, open ? "1" : "0");
+      const section = document.getElementById("sku-section");
+      section.classList.toggle("expanded", open);
+    }
+
+    function updateSkuToggleMeta() {
+      const meta = document.getElementById("sku-toggle-meta");
+      const n = skuList.length;
+      const sel = getSelectedSku();
+      meta.textContent = sel
+        ? `${n} 个 SKU · 已选 ${skuDisplayLabel(sel)}`
+        : `${n} 个 SKU · 未选择`;
+    }
+
+    function updateSkuHint() {
+      const hint = document.getElementById("sku-selected-hint");
+      const sku = getSelectedSku();
+      if (!sku) {
+        hint.textContent = "请先选择 SKU，再点击计算";
+        hint.classList.remove("active");
+        updateSkuToggleMeta();
+        return;
+      }
+      hint.textContent = `已选：${skuDisplayLabel(sku)} · ¥${sku.cost} · ${sku.weight}g`;
+      hint.classList.add("active");
+      updateSkuToggleMeta();
+    }
+
+    function renderSkuTable() {
+      const tbody = document.getElementById("sku-table-body");
+      tbody.innerHTML = skuList.map((sku) => `
+        <tr class="${sku.id === selectedSkuId ? "selected" : ""}" data-id="${sku.id}">
+          <td class="col-select">
+            <input type="radio" name="sku-select" value="${sku.id}" ${sku.id === selectedSkuId ? "checked" : ""} aria-label="选择 ${skuDisplayLabel(sku)}" />
+          </td>
+          <td><input type="text" class="sku-code" value="${escapeAttr(sku.sku || "")}" placeholder="SKU" /></td>
+          <td><input type="text" class="sku-product" value="${escapeAttr(sku.productName || "")}" placeholder="产品名" /></td>
+          <td><input type="number" class="sku-cost" min="0" step="any" value="${sku.cost}" /></td>
+          <td><input type="number" class="sku-weight" min="1" step="1" value="${sku.weight}" /></td>
+          <td class="col-del">
+            <button type="button" class="sku-del-btn" title="删除" ${skuList.length <= 1 ? "disabled" : ""}>×</button>
+          </td>
+        </tr>`).join("");
+      updateSkuHint();
+      setSkuPanelExpanded(skuPanelExpanded);
+      syncPanelHeights();
+    }
+
+    function escapeAttr(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    }
+
+    function syncSkuFromRow(row) {
+      const id = row.dataset.id;
+      const sku = skuList.find((s) => s.id === id);
+      if (!sku) return;
+      sku.sku = row.querySelector(".sku-code").value.trim();
+      sku.productName = row.querySelector(".sku-product").value.trim();
+      sku.cost = parseFloat(row.querySelector(".sku-cost").value) || 0;
+      sku.weight = parseInt(row.querySelector(".sku-weight").value, 10) || 0;
+      saveSkuData();
+      if (id === selectedSkuId) updateSkuHint();
+    }
+
+    function selectSku(id) {
+      selectedSkuId = id;
+      saveSkuData();
+      renderSkuTable();
+    }
+
+    function addSkuRow() {
+      const id = "sku-" + Date.now();
+      skuList.push({ id, sku: "", productName: "", cost: 0, weight: 200 });
+      selectedSkuId = id;
+      saveSkuData();
+      setSkuPanelExpanded(true);
+      renderSkuTable();
+    }
+
+    function deleteSkuRow(id) {
+      if (skuList.length <= 1) return;
+      skuList = skuList.filter((s) => s.id !== id);
+      if (selectedSkuId === id) selectedSkuId = skuList[0]?.id || null;
+      saveSkuData();
+      renderSkuTable();
+    }
+
+    function render() {
+      const sku = getSelectedSku();
+      const results = document.getElementById("results");
+
+      if (!sku) {
+        results.innerHTML = '<p class="error-msg">请先在表格中选择 SKU。</p>';
+        syncPanelHeights();
+        return;
+      }
+
+      const cost = sku.cost;
+      const weight = sku.weight;
+      const mode = getCalcMode();
+      const targetMargin = getNum("margin", 20) / 100;
+      const targetProfit = getNum("profit", 20);
+
+      if (cost <= 0 || weight <= 0) {
+        results.innerHTML = '<p class="error-msg">所选 SKU 的成本价和重量须大于 0。</p>';
+        syncPanelHeights();
+        return;
+      }
+      if (mode === "margin" && (targetMargin <= 0 || targetMargin >= 0.95)) {
+        results.innerHTML = '<p class="error-msg">毛利率需在 0% ~ 95% 之间。</p>';
+        return;
+      }
+      if (mode === "profit" && targetProfit <= 0) {
+        results.innerHTML = '<p class="error-msg">目标毛利须大于 0。</p>';
+        return;
+      }
+
+      const targetLabel = mode === "margin"
+        ? `${(targetMargin * 100).toFixed(1)}% 毛利率`
+        : `¥${targetProfit.toFixed(2)} 毛利`;
+
+      const rows = COUNTRIES.map((country) => {
+        const rate = getRate(country.currency);
+        const wKg = weight / 1000;
+        const costLocal = cost * rate;
+        const extraArgs = country.buildArgs(wKg, rate);
+        const calcFn = country.calc;
+        const minP = Math.max(1, costLocal * 0.3);
+        const maxP = costLocal * 8;
+
+        const rawShelf = mode === "margin"
+          ? solveShelfPrice(calcFn, targetMargin, cost, extraArgs, minP, maxP)
+          : solveShelfPriceByProfit(calcFn, targetProfit, cost, extraArgs, minP, maxP);
+
+        if (rawShelf == null) {
+          return `<div class="price-row-item is-error">${country.flag} ${country.name}：无法达到 ${targetLabel}</div>`;
+        }
+
+        const shelf = roundPrice(rawShelf, country.currency);
+        const final = calcFn(shelf, cost, ...extraArgs);
+        const cnyEquiv = (shelf / rate).toFixed(2);
+        const priceText = String(shelf);
+        const displayHint = final.display
+          ? `<div class="display-price">前台 ${final.display.toFixed(2)}</div>` : "";
+
+        const breakdown = final.lines.map(([label, val, cls]) =>
+          `<div class="${cls}">${label}：${val >= 0 ? "+" : ""}${val.toFixed(2)} ${country.currency}</div>`
+        ).join("");
+
+        return `
+          <div class="price-row-wrap">
+            <div class="price-row-item">
+              <div class="col-country">
+                <span class="flag">${country.flag}</span>
+                <span class="name">${country.name}</span>
+                <span class="platform-tag">${country.platform}</span>
+              </div>
+              <div class="col-price">
+                <div>
+                  <div class="price-main">${shelf}<small>${country.currency}</small></div>
+                  ${displayHint}
+                </div>
+                <button class="detail-btn" type="button">详情</button>
+                <button class="copy-btn" type="button" data-copy="${priceText}" title="复制售价">复制</button>
+              </div>
+              <div class="col-meta">
+                ≈¥<strong>${cnyEquiv}</strong><br>
+                毛利 ¥${final.profitCny.toFixed(2)} · ${(final.margin * 100).toFixed(1)}%
+              </div>
+            </div>
+            <div class="row-details">
+              <div class="breakdown">
+                ${breakdown}
+                <div class="extra">${final.extra}</div>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+
+      results.innerHTML = `
+        <div class="price-list-header">
+          <span class="sku-tag">当前：${skuDisplayLabel(sku)} · 成本 ¥${cost} · ${weight}g</span>
+          <span>国家 / 平台</span>
+          <span style="text-align:right">后台售价</span>
+          <span style="text-align:right">毛利</span>
+        </div>${rows}`;
+      syncPanelHeights();
+    }
+
+    function syncPanelHeights() {
+      const left = document.querySelector(".input-panel");
+      const results = document.querySelector(".results-panel");
+      const rates = document.querySelector(".rates-panel");
+      if (!left) return;
+      const h = left.offsetHeight + "px";
+      if (results) results.style.minHeight = h;
+      if (rates) {
+        rates.style.height = h;
+        rates.style.minHeight = h;
+        rates.style.maxHeight = h;
+      }
+    }
+
+    async function copyText(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      btn.textContent = "已复制";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "复制";
+        btn.classList.remove("copied");
+      }, 1500);
+    }
+
+    document.getElementById("results").addEventListener("click", (e) => {
+      const detailBtn = e.target.closest(".detail-btn");
+      if (detailBtn) {
+        const wrap = detailBtn.closest(".price-row-wrap");
+        if (wrap) {
+          wrap.classList.toggle("expanded");
+          detailBtn.textContent = wrap.classList.contains("expanded") ? "收起" : "详情";
+        }
+        return;
+      }
+      const btn = e.target.closest(".copy-btn");
+      if (btn) copyText(btn.dataset.copy, btn);
+    });
+
+    document.getElementById("calc-btn").addEventListener("click", render);
+    document.getElementById("sku-add-btn").addEventListener("click", addSkuRow);
+    document.getElementById("sku-toggle").addEventListener("click", () => {
+      setSkuPanelExpanded(!skuPanelExpanded);
+      syncPanelHeights();
+    });
+
+    document.getElementById("sku-table-body").addEventListener("click", (e) => {
+      const row = e.target.closest("tr[data-id]");
+      if (!row) return;
+      const id = row.dataset.id;
+
+      if (e.target.classList.contains("sku-del-btn")) {
+        deleteSkuRow(id);
+        return;
+      }
+      if (e.target.type === "radio" || !e.target.matches("input")) {
+        selectSku(id);
+      }
+    });
+
+    document.getElementById("sku-table-body").addEventListener("input", (e) => {
+      const row = e.target.closest("tr[data-id]");
+      if (row && e.target.matches("input:not([type=radio])")) {
+        syncSkuFromRow(row);
+      }
+    });
+
+    document.getElementById("sku-table-body").addEventListener("change", (e) => {
+      if (e.target.name === "sku-select") {
+        selectSku(e.target.value);
+      }
+    });
+
+    ["margin", "profit"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        if (getSelectedSku()) render();
+      });
+    });
+    document.querySelectorAll('input[name="calc-mode"]').forEach((el) => {
+      el.addEventListener("change", () => {
+        updateCalcMode();
+        render();
+      });
+    });
+    document.getElementById("refresh-rates").addEventListener("click", () => loadExchangeRates(true));
+
+    const TITLE_PASTE_KEY = "title_paste_backup";
+    let currentPrompt = "";
+    let extractedTitles = {};
+
+    const TITLE_PARSE_MARKETS = [
+      { id: "ph", flag: "🇵🇭", country: "菲律宾", keys: ["菲律宾", "Philippines", "PH"] },
+      { id: "my", flag: "🇲🇾", country: "马来西亚", keys: ["马来西亚", "Malaysia", "MY", "马来"] },
+      { id: "th", flag: "🇹🇭", country: "泰国", keys: ["泰国", "Thailand", "TH"] },
+      { id: "sg", flag: "🇸🇬", country: "新加坡", keys: ["新加坡", "Singapore", "SG"] },
+      { id: "br", flag: "🇧🇷", country: "巴西", keys: ["巴西", "Brazil", "BR", "Brasil"] },
+    ];
+
+    function escHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parsePastedTitles(text) {
+      const result = {};
+      const lines = text.split(/\n/).map((l) => l.trim()).filter(Boolean);
+
+      for (const line of lines) {
+        for (const m of TITLE_PARSE_MARKETS) {
+          if (result[m.id]) continue;
+          for (const key of m.keys) {
+            const re = new RegExp(`^${key}\\s*[:：]\\s*(.+)$`, "i");
+            const match = line.match(re);
+            if (match) {
+              result[m.id] = match[1].trim();
+              break;
+            }
+            const re2 = new RegExp(`^${key}\\s+(.+)$`, "i");
+            const match2 = line.match(re2);
+            if (match2 && !line.includes("：") && !line.includes(":")) {
+              result[m.id] = match2[1].trim();
+              break;
+            }
+          }
+        }
+      }
+      return result;
+    }
+
+    function renderExtractedTitles(parsed) {
+      extractedTitles = parsed;
+      const list = document.getElementById("title-extract-list");
+      const ids = Object.keys(parsed);
+
+      if (!ids.length) {
+        list.innerHTML = '<p class="title-extract-empty">未识别到标题，请确认格式为「菲律宾：标题内容」每行一条</p>';
+        return;
+      }
+
+      list.innerHTML = TITLE_PARSE_MARKETS.filter((m) => parsed[m.id]).map((m) => {
+        const title = parsed[m.id];
+        const chars = title.length;
+        return `
+          <div class="title-card">
+            <div class="title-card-head">
+              <span class="meta"><strong>${m.flag} ${m.country}</strong></span>
+              <button class="copy-btn" type="button" data-extract-id="${m.id}">复制</button>
+            </div>
+            <div class="title-text">${escHtml(title)}</div>
+            <div class="title-card-foot"><span>${chars} 字符</span></div>
+          </div>`;
+      }).join("");
+
+      const missing = TITLE_PARSE_MARKETS.filter((m) => !parsed[m.id]);
+      if (missing.length) {
+        list.innerHTML += `<p class="paste-hint" style="margin-top:8px">未识别：${missing.map((m) => m.country).join("、")}</p>`;
+      }
+    }
+
+    function onPasteInput() {
+      const text = document.getElementById("title-paste-back").value;
+      localStorage.setItem(TITLE_PASTE_KEY, text);
+      if (!text.trim()) {
+        document.getElementById("title-extract-list").innerHTML =
+          '<p class="title-extract-empty">粘贴左侧内容后，自动提取各国标题</p>';
+        extractedTitles = {};
+        return;
+      }
+      renderExtractedTitles(parsePastedTitles(text));
+    }
+
+    function buildCursorPrompt(productInfo) {
+      return `你是跨境电商 Listing 专家，熟悉 Amazon、Mercado Livre（美客多）、Shopee、Lazada 各站爆款标题写法。
+
+请根据以下产品信息，为每个市场各写 1 条可直接上架的产品标题。标题需模仿各平台同类热销品结构：前置核心关键词、品牌/型号、核心卖点、适用场景。
+
+【产品信息】
+${productInfo}
+
+【各市场要求】
+1. 🇵🇭 菲律宾 / Shopee / 英文 — 参考 Shopee & Lazada 菲律宾热销标题
+2. 🇲🇾 马来西亚 / Shopee / 英文 — 参考 Shopee & Lazada 马来热销标题
+3. 🇹🇭 泰国 / Shopee / 泰语 — 可保留英文型号，参考 Shopee & Lazada 泰国热销标题
+4. 🇸🇬 新加坡 / Shopee / 英文 — 参考 Shopee & Lazada 新加坡热销标题
+5. 🇧🇷 巴西 / Lazada / 巴西葡语 — 参考 Shopee & Mercado Livre（美客多）巴西热销标题
+
+【规则】
+- 每条标题控制在 100 字符以内
+- 禁止虚假夸张用语
+- 只输出标题，按以下格式：
+
+菲律宾：[标题]
+马来西亚：[标题]
+泰国：[标题]
+新加坡：[标题]
+巴西：[标题]`;
+    }
+
+    const BRIDGE_BASE = (location.port === "3847" && location.hostname === "127.0.0.1")
+      ? ""
+      : "http://127.0.0.1:3847";
+    const DEEPLINK_MAX = 7800;
+
+    function openCursorDeeplink(text) {
+      if (text.length > DEEPLINK_MAX) {
+        alert(`提示词过长（${text.length} 字符），请用「一键生成」或精简内容。`);
+        return;
+      }
+      const url = `cursor://anysphere.cursor-deeplink/prompt?text=${encodeURIComponent(text)}`;
+      window.location.href = url;
+    }
+
+    async function checkBridgeHealth() {
+      const dot = document.getElementById("bridge-dot");
+      const status = document.getElementById("bridge-status");
+      try {
+        const res = await fetch(`${BRIDGE_BASE}/api/health`, { signal: AbortSignal.timeout(2000) });
+        const data = await res.json();
+        if (data.hasKey) {
+          dot.className = "bridge-dot ok";
+          status.textContent = "桥接已就绪 · 可一键生成（免复制粘贴）";
+        } else {
+          dot.className = "bridge-dot warn";
+          status.textContent = "桥接已启动 · 请设置 CURSOR_API_KEY 后重启 start.sh";
+        }
+        return data;
+      } catch {
+        dot.className = "bridge-dot warn";
+        status.innerHTML = "桥接未启动 · 运行 <code>./start.sh</code> 后可一键生成，或用「在 Cursor 中打开」";
+        return null;
+      }
+    }
+
+    function showAgentError(elId, msg) {
+      const el = document.getElementById(elId);
+      if (!msg) {
+        el.textContent = "";
+        el.classList.remove("show");
+        return;
+      }
+      el.textContent = msg;
+      el.classList.add("show");
+    }
+
+    async function runViaBridge(prompt, btn, kind = "diagnose") {
+      const health = await checkBridgeHealth();
+      if (!health?.hasKey) {
+        throw new Error("桥接未就绪。请运行 ./start.sh 并配置 CURSOR_API_KEY");
+      }
+
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.classList.add("loading");
+      const t0 = Date.now();
+      const tick = setInterval(() => {
+        const sec = Math.floor((Date.now() - t0) / 1000);
+        btn.textContent = `生成中… ${sec}s`;
+      }, 1000);
+
+      try {
+        const res = await fetch(`${BRIDGE_BASE}/api/run`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, kind }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "请求失败");
+        return data.text || "";
+      } finally {
+        clearInterval(tick);
+        btn.disabled = false;
+        btn.classList.remove("loading");
+        btn.textContent = prev;
+      }
+    }
+
+    async function confirmAndCopyPrompt() {
+      const productInfo = document.getElementById("title-product-info").value.trim();
+      const preview = document.getElementById("prompt-preview");
+      const btn = document.getElementById("title-action-btn");
+
+      if (!productInfo) {
+        preview.value = "请先填写产品信息";
+        currentPrompt = "";
+        return;
+      }
+
+      currentPrompt = buildCursorPrompt(productInfo);
+      preview.value = currentPrompt;
+
+      try {
+        await navigator.clipboard.writeText(currentPrompt);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = currentPrompt;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+
+      btn.textContent = "已复制";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "复制提示词";
+        btn.classList.remove("copied");
+      }, 2000);
+    }
+
+    async function runTitleAgent() {
+      const productInfo = document.getElementById("title-product-info").value.trim();
+      const preview = document.getElementById("prompt-preview");
+      const btn = document.getElementById("title-run-btn");
+      showAgentError("title-agent-error");
+
+      if (!productInfo) {
+        preview.value = "请先填写产品信息";
+        return;
+      }
+
+      const prompt = buildCursorPrompt(productInfo);
+      preview.value = prompt;
+
+      try {
+        const text = await runViaBridge(prompt, btn, "title");
+        document.getElementById("title-paste-back").value = text;
+        onPasteInput();
+        btn.textContent = "✓ 已生成";
+        setTimeout(() => { btn.textContent = "✨ 一键生成标题"; }, 2000);
+      } catch (e) {
+        showAgentError("title-agent-error", e.message);
+      }
+    }
+
+    function openTitleInCursor() {
+      const productInfo = document.getElementById("title-product-info").value.trim();
+      if (!productInfo) {
+        document.getElementById("prompt-preview").value = "请先填写产品信息";
+        return;
+      }
+      const prompt = buildCursorPrompt(productInfo);
+      document.getElementById("prompt-preview").value = prompt;
+      openCursorDeeplink(prompt);
+    }
+
+    const titleActionBtn = document.getElementById("title-action-btn");
+    titleActionBtn.addEventListener("click", confirmAndCopyPrompt);
+    document.getElementById("title-run-btn").addEventListener("click", runTitleAgent);
+    document.getElementById("title-cursor-btn").addEventListener("click", openTitleInCursor);
+    requestAnimationFrame(() => {
+      titleActionBtn.style.minWidth = titleActionBtn.offsetWidth + "px";
+      titleActionBtn.style.minHeight = titleActionBtn.offsetHeight + "px";
+    });
+
+    const pasteBack = document.getElementById("title-paste-back");
+    const savedPaste = localStorage.getItem(TITLE_PASTE_KEY);
+    if (savedPaste) pasteBack.value = savedPaste;
+    pasteBack.addEventListener("input", onPasteInput);
+    if (savedPaste) onPasteInput();
+
+    document.getElementById("title-extract-list").addEventListener("click", (e) => {
+      const btn = e.target.closest(".copy-btn");
+      if (btn && btn.dataset.extractId) {
+        copyText(extractedTitles[btn.dataset.extractId] || "", btn);
+      }
+    });
+
+    document.getElementById("title-product-info").addEventListener("input", () => {
+      const info = document.getElementById("title-product-info").value.trim();
+      const preview = document.getElementById("prompt-preview");
+      if (!info) {
+        preview.value = "";
+        currentPrompt = "";
+      }
+    });
+
+    const OPS_FORM_KEY = "ops_diagnosis_form";
+
+    function opsVal(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function opsRadio(name) {
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      return el ? el.value : "";
+    }
+
+    function parseCompetitorLines(text) {
+      return text.split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const sep = line.indexOf("|");
+          if (sep > -1) {
+            return { brand: line.slice(0, sep).trim(), url: line.slice(sep + 1).trim() };
+          }
+          return { brand: "", url: line };
+        });
+    }
+
+    function formatCompetitors(text) {
+      const list = parseCompetitorLines(text);
+      if (!list.length) return "";
+      return list.map((c, i) => {
+        const brand = c.brand ? `${c.brand} · ` : "";
+        return `${i + 1}. ${brand}${c.url}`;
+      }).join("\n");
+    }
+
+    function buildOpsPrompt() {
+      const link = opsVal("ops-link");
+      const orders = opsVal("ops-orders");
+      const sales = opsVal("ops-sales");
+      const adSpend = opsVal("ops-ad-spend");
+      const roas = opsVal("ops-roas");
+      const margin = opsVal("ops-margin");
+
+      if (!link || !orders || !sales || !adSpend || !roas || !margin) {
+        return null;
+      }
+
+      const opt = (label, val) => val ? `- ${label}：${val}\n` : "";
+      const competitors = formatCompetitors(opsVal("ops-competitors"));
+      const competitorBlock = competitors
+        ? `\n【竞品链接 · 选填】\n${competitors}\n`
+        : "";
+
+      return `你是跨境电商运营顾问，熟悉 Shopee、Lazada、TikTok Shop 东南亚市场（骑行配件：码表、心率带、气泵、雷达尾灯）。
+
+请根据以下数据，打开我方商品链接与竞品链接（若已登录 Shopee/Lazada/TikTok 可读前台 Listing），输出：
+1. Listing 评分（10 分制，分项）
+2. 当前运营痛点 Top 3（按优先级）
+3. 可执行改进建议（7 天 / 30 天）
+4. 广告与 SKU 结构建议
+${competitors ? "5. 与竞品对比（标题、价格、评分、主图卖点差异）及我方优化方向" : ""}
+
+【链接层 · 我方】
+- 平台：${opsVal("ops-platform")}
+- 国家：${opsVal("ops-country")}
+- 商品链接：${link}
+- 浏览器已登录：${opsRadio("ops-logged-in")}
+- 主推 SKU：${opsRadio("ops-flagship")}${competitorBlock}
+【后台层 · 近 30 天】
+- 出单量：${orders}
+- 销售额：$${sales}
+- 广告花费：$${adSpend}
+- ROAS：${roas}
+- 扣佣运后毛利：${margin}%
+${opt("浏览量", opsVal("ops-views"))}${opt("点击率 CTR", opsVal("ops-ctr") ? opsVal("ops-ctr") + "%" : "")}${opt("转化率", opsVal("ops-cvr") ? opsVal("ops-cvr") + "%" : "")}${opt("退货率", opsVal("ops-return") ? opsVal("ops-return") + "%" : "")}
+【店铺层 · 选填】
+${opt("日总单量", opsVal("ops-daily-orders"))}${opt("平均客单价 USD", opsVal("ops-aov"))}${opt("广告预算占销售额", opsVal("ops-ad-ratio") ? opsVal("ops-ad-ratio") + "%" : "")}${opt("SKU 数量", opsVal("ops-sku-count"))}${opt("当前目标", opsVal("ops-goal"))}
+【业务背景】
+- 自由品牌，品类：骑行码表、心率带、电动气泵、雷达尾灯
+- 雷达尾灯、心率带为优势 SKU；码表、气泵出单较少
+
+请结合链接前台信息（标题、价格、评价、主图逻辑）与后台数据，给出简短、可落地的诊断。`;
+    }
+
+    function saveOpsForm() {
+      const data = {};
+      document.querySelectorAll(".ops-form-panel input, .ops-form-panel select, .ops-form-panel textarea").forEach((el) => {
+        if (el.id) {
+          if (el.type === "radio") return;
+          data[el.id] = el.value;
+        }
+      });
+      data.loggedIn = opsRadio("ops-logged-in");
+      data.flagship = opsRadio("ops-flagship");
+      localStorage.setItem(OPS_FORM_KEY, JSON.stringify(data));
+    }
+
+    function loadOpsForm() {
+      const raw = localStorage.getItem(OPS_FORM_KEY);
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        Object.entries(data).forEach(([k, v]) => {
+          if (k === "loggedIn" || k === "flagship") return;
+          const el = document.getElementById(k);
+          if (el) el.value = v;
+        });
+        if (data.loggedIn) {
+          const r = document.querySelector(`input[name="ops-logged-in"][value="${data.loggedIn}"]`);
+          if (r) r.checked = true;
+        }
+        if (data.flagship) {
+          const r = document.querySelector(`input[name="ops-flagship"][value="${data.flagship}"]`);
+          if (r) r.checked = true;
+        }
+      } catch { /* ignore */ }
+    }
+
+    async function generateOpsPrompt() {
+      const prompt = buildOpsPrompt();
+      const preview = document.getElementById("ops-prompt-preview");
+      const btn = document.getElementById("ops-generate-btn");
+
+      if (!prompt) {
+        preview.value = "请填写：商品链接、出单量、销售额、广告花费、ROAS、毛利";
+        return;
+      }
+
+      preview.value = prompt;
+      saveOpsForm();
+
+      try {
+        await navigator.clipboard.writeText(prompt);
+      } catch {
+        preview.select();
+        document.execCommand("copy");
+      }
+
+      btn.textContent = "已复制";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "复制提示词";
+        btn.classList.remove("copied");
+      }, 2000);
+    }
+
+    async function runOpsAgent() {
+      const prompt = buildOpsPrompt();
+      const preview = document.getElementById("ops-prompt-preview");
+      const btn = document.getElementById("ops-run-btn");
+      const resultBox = document.getElementById("ops-result-box");
+      const resultText = document.getElementById("ops-result-text");
+      showAgentError("ops-agent-error");
+
+      if (!prompt) {
+        preview.value = "请填写：商品链接、出单量、销售额、广告花费、ROAS、毛利";
+        return;
+      }
+
+      preview.value = prompt;
+      saveOpsForm();
+
+      try {
+        const text = await runViaBridge(prompt, btn);
+        resultText.value = text;
+        resultBox.style.display = "";
+        btn.textContent = "✓ 已生成";
+        setTimeout(() => { btn.textContent = "✨ 一键诊断"; }, 2000);
+      } catch (e) {
+        showAgentError("ops-agent-error", e.message);
+      }
+    }
+
+    function openOpsInCursor() {
+      const prompt = buildOpsPrompt();
+      const preview = document.getElementById("ops-prompt-preview");
+      if (!prompt) {
+        preview.value = "请填写：商品链接、出单量、销售额、广告花费、ROAS、毛利";
+        return;
+      }
+      preview.value = prompt;
+      saveOpsForm();
+      openCursorDeeplink(prompt);
+    }
+
+    document.getElementById("ops-generate-btn").addEventListener("click", generateOpsPrompt);
+    document.getElementById("ops-run-btn").addEventListener("click", runOpsAgent);
+    document.getElementById("ops-cursor-btn").addEventListener("click", openOpsInCursor);
+    loadOpsForm();
+    requestAnimationFrame(() => {
+      const btn = document.getElementById("ops-generate-btn");
+      btn.style.minWidth = btn.offsetWidth + "px";
+      btn.style.minHeight = btn.offsetHeight + "px";
+    });
+
+    window.addEventListener("resize", syncPanelHeights);
+    updateCalcMode();
+    loadSkuData();
+    renderSkuTable();
+    loadExchangeRates(false);
+    setInterval(() => loadExchangeRates(false), RATE_CACHE_TTL);
+    checkBridgeHealth();
+    setInterval(checkBridgeHealth, 15000);
+  </script>
+</body>
+</html>
